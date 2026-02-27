@@ -1,6 +1,6 @@
 # video-to-text
 
-Extract transcripts and slides from video files.
+Extract transcripts and slides from video files, and generate presenter notes.
 
 ## Prerequisites
 
@@ -22,6 +22,14 @@ Required for extracting audio from video files.
 
 ```bash
 brew install ffmpeg
+```
+
+### Claude Code
+
+Required for `summarize_slides.py`. Install from [Claude Code docs](https://docs.anthropic.com/en/docs/claude-code).
+
+```bash
+npm install -g @anthropic-ai/claude-code
 ```
 
 ## Install
@@ -89,6 +97,20 @@ uv run merge_slides.py transcript.txt frames/ -o merged.txt
 |------|-------------|
 | `-o, --output` | Output file path. Prints to stdout if omitted |
 
+### summarize_slides.py — Generate presenter notes
+
+Uses Claude to produce skimmable Markdown presenter notes from the merged transcript and slide images. Requires [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI.
+
+```bash
+uv run summarize_slides.py merged.txt frames/ -o notes.md
+```
+
+| Flag | Description |
+|------|-------------|
+| `-o, --output` | Output `.md` file path. Prints to stdout if omitted |
+| `--language` | Language for the output (default: `English`) |
+| `--model` | Claude model to use (default: `sonnet`) |
+
 ### Examples
 
 ```bash
@@ -104,6 +126,9 @@ uv run dedup_frames.py frames
 
 # Merge transcript with slides
 uv run merge_slides.py transcript.txt frames/ -o merged.txt
+
+# Generate presenter notes
+uv run summarize_slides.py merged.txt frames/ -o notes.md
 ```
 
 ## Model sizes
