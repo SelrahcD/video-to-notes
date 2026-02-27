@@ -131,6 +131,43 @@ uv run merge_slides.py transcript.txt frames/ -o merged.txt
 uv run summarize_slides.py merged.txt frames/ -o notes.md
 ```
 
+## Full pipeline
+
+From a video file to presenter notes in 5 steps:
+
+```bash
+# 1. Transcribe the video
+uv run transcribe.py lecture.mp4 --model medium --output transcript.txt
+
+# 2. Extract one frame per minute
+uv run extract_frames.py lecture.mp4 --output-dir frames
+
+# 3. Remove duplicate frames (keeps only slide changes)
+uv run dedup_frames.py frames
+
+# 4. Merge transcript with slide images
+uv run merge_slides.py transcript.txt frames/ --output merged.txt
+
+# 5. Generate presenter notes (requires Claude Code)
+uv run summarize_slides.py merged.txt frames/ --language French --output notes.md
+```
+
+Steps 1 and 2 are independent and can run in parallel. Each subsequent step depends on the previous one:
+
+```
+video.mp4
+  ├── transcribe.py ──────► transcript.txt ─┐
+  └── extract_frames.py ──► frames/ ────────┤
+                                            │
+                  dedup_frames.py ◄─────────┘ (uses frames/)
+                        │
+                        ▼
+                  merge_slides.py ──► merged.txt
+                        │
+                        ▼
+               summarize_slides.py ──► notes.md
+```
+
 ## Model sizes
 
 | Model | VRAM | Relative speed | Best for |
