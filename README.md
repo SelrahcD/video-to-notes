@@ -77,6 +77,18 @@ uv run dedup_frames.py frames --threshold 95
 |------|-------------|
 | `--threshold` | Similarity percentage above which a frame is considered a duplicate (default: 95) |
 
+### merge_slides.py — Merge transcript with slides
+
+Assigns each transcript line to the slide that was visible at that time, producing a text file with slide separators.
+
+```bash
+uv run merge_slides.py transcript.txt frames/ -o merged.txt
+```
+
+| Flag | Description |
+|------|-------------|
+| `-o, --output` | Output file path. Prints to stdout if omitted |
+
 ### Examples
 
 ```bash
@@ -89,6 +101,9 @@ uv run transcribe.py lecture.mp4 --model medium -o transcript.txt
 # Extract slides: one frame per minute, then remove duplicates
 uv run extract_frames.py lecture.mp4 -o frames
 uv run dedup_frames.py frames
+
+# Merge transcript with slides
+uv run merge_slides.py transcript.txt frames/ -o merged.txt
 ```
 
 ## Model sizes
