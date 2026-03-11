@@ -19,6 +19,8 @@ def get_duration(video: str) -> float:
         capture_output=True,
         text=True,
     )
+    if result.returncode != 0 or not result.stdout.strip():
+        sys.exit(f"Error: could not read duration from '{video}'. Check that the file exists and ffprobe is installed.\n{result.stderr.strip()}")
     return float(result.stdout.strip())
 
 
