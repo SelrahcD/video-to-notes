@@ -4,6 +4,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -36,8 +37,10 @@ These progress lines MUST appear in your text output, on their own lines. They w
 ## Output format
 
 - Start with a level-1 heading (`# Title`) that captures the overall training topic. Infer it from the content.
-- For each slide, create a level-2 heading (`## Descriptive Name`) that summarizes what the slide is about. Do NOT use the filename as the heading — write a human-readable name.
+- For each slide, create exactly one level-2 heading (`## Descriptive Name`) that summarizes what the slide is about. Do NOT use the filename as the heading — write a human-readable name. Do NOT create additional `## ` headings — use `###` or deeper for any sub-sections within a slide.
 - Under each heading, write bullet-point notes that are easy to scan at a glance while presenting. Be concise.
+- Include all talking points from the transcript
+- Add sub level for details or examples if needed, but keep the main bullet points high-level.
 - Use Obsidian callouts to draw attention to specific types of content:
   - `> [!important]` for key concepts or takeaways the presenter must emphasize
   - `> [!question]` for questions to ask the audience or discussion prompts
@@ -49,6 +52,7 @@ These progress lines MUST appear in your text output, on their own lines. They w
 
 PROGRESS_RE = re.compile(r"^\[PROGRESS\]\s*(.+)$", re.MULTILINE)
 WRITING_SLIDE_RE = re.compile(r"Writing slide\s*(\d+)/(\d+):\s*(.+)")
+SLIDE_NAME_RE = re.compile(r"^slide:\s*(.+)$", re.MULTILINE)
 
 
 def log(msg: str, end: str = "\n") -> None:
@@ -152,6 +156,37 @@ def strip_progress_lines(text: str) -> str:
     return "\n".join(line for line in lines if not PROGRESS_RE.match(line.strip()))
 
 
+def extract_slide_names(merged_text: str) -> list[str]:
+    """Extract ordered slide filenames from merged transcript text."""
+    return SLIDE_NAME_RE.findall(merged_text)
+
+
+def insert_slide_images(markdown: str, slide_count: int) -> str:
+    """Insert ![[attachements/slide-N.png]] after each ## heading."""
+    lines = markdown.split("\n")
+    result = []
+    slide_idx = 0
+    for line in lines:
+        result.append(line)
+        if line.startswith("## ") and slide_idx < slide_count:
+            slide_idx += 1
+            result.append(f"![[attachements/slide-{slide_idx}.png]]")
+    return "\n".join(result)
+
+
+def copy_slides_to_attachements(
+    slide_names: list[str], frames_dir: Path, attachements_dir: Path
+) -> None:
+    """Copy frame files to attachements/ as slide-1.png, slide-2.png, etc."""
+    attachements_dir.mkdir(parents=True, exist_ok=True)
+    for i, name in enumerate(slide_names, start=1):
+        src = frames_dir / name
+        if not src.exists():
+            log(f"Warning: frame not found: {src}")
+            continue
+        shutil.copy2(src, attachements_dir / f"slide-{i}.png")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate presenter notes from slides and transcript using Claude.")
     parser.add_argument("merged", help="Path to the merged transcript file (output of merge_slides.py)")
@@ -159,6 +194,8 @@ def main() -> None:
     parser.add_argument("-o", "--output", default=None, help="Output .md file path. Prints to stdout if omitted.")
     parser.add_argument("--language", default="English", help="Language for the output (default: English)")
     parser.add_argument("--model", default="sonnet", help="Claude model to use (default: sonnet)")
+    parser.add_argument("--with-slides", action="store_true", default=False,
+                        help="Copy slide images to attachements/ and embed Obsidian image links in output.")
     args = parser.parse_args()
 
     merged_path = Path(args.merged).resolve()
@@ -201,6 +238,22 @@ def main() -> None:
         sys.exit(process.returncode)
 
     output = strip_progress_lines(raw_output)
+
+    if args.with_slides:
+        merged_text = merged_path.read_text()
+        slide_names = extract_slide_names(merged_text)
+
+        if args.output:
+            attachements_dir = Path(args.output).resolve().parent / "attachements"
+        else:
+            attachements_dir = Path.cwd() / "attachements"
+
+        copy_slides_to_attachements(slide_names, frames_dir, attachements_dir)
+        output = insert_slide_images(output, len(slide_names))
+
+        heading_count = sum(1 for line in output.split("\n") if line.startswith("## "))
+        if heading_count != len(slide_names):
+            log(f"Warning: {heading_count} ## headings but {len(slide_names)} slides")
 
     if args.output:
         with open(args.output, "w") as f:
