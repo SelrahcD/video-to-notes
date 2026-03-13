@@ -167,7 +167,7 @@ lecture_notes/
   frames/             — deduplicated frames
   merged.txt          — transcript merged with slides
   notes.md            — final presenter notes
-  attachements/       — slide images (if slides enabled)
+  attachments/        — slide images (if slides enabled)
 ```
 
 #### Caching and re-runs

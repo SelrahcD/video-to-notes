@@ -392,7 +392,7 @@ def extract_slide_names(merged_text: str) -> list[str]:
 
 
 def insert_slide_images(markdown: str, slide_count: int, prefix: str = "") -> str:
-    """Insert ![[attachements/<prefix>slide-N.png]] after each ## heading."""
+    """Insert ![[attachments/<prefix>slide-N.png]] after each ## heading."""
     lines = markdown.split("\n")
     result = []
     slide_idx = 0
@@ -400,21 +400,21 @@ def insert_slide_images(markdown: str, slide_count: int, prefix: str = "") -> st
         result.append(line)
         if line.startswith("## ") and slide_idx < slide_count:
             slide_idx += 1
-            result.append(f"![[attachements/{prefix}slide-{slide_idx}.png]]")
+            result.append(f"![[attachments/{prefix}slide-{slide_idx}.png]]")
     return "\n".join(result)
 
 
-def copy_slides_to_attachements(
-    slide_names: list[str], frames_dir: Path, attachements_dir: Path, prefix: str = ""
+def copy_slides_to_attachments(
+    slide_names: list[str], frames_dir: Path, attachments_dir: Path, prefix: str = ""
 ) -> None:
-    """Copy frame files to attachements/ as <prefix>slide-1.png, etc."""
-    attachements_dir.mkdir(parents=True, exist_ok=True)
+    """Copy frame files to attachments/ as <prefix>slide-1.png, etc."""
+    attachments_dir.mkdir(parents=True, exist_ok=True)
     for i, name in enumerate(slide_names, start=1):
         src = frames_dir / name
         if not src.exists():
             log(f"Warning: frame not found: {src}")
             continue
-        shutil.copy2(src, attachements_dir / f"{prefix}slide-{i}.png")
+        shutil.copy2(src, attachments_dir / f"{prefix}slide-{i}.png")
 
 
 def main() -> None:
@@ -425,7 +425,7 @@ def main() -> None:
     parser.add_argument("--language", default="English", help="Language for the output (default: English)")
     parser.add_argument("--model", default="sonnet", help="Claude model to use (default: sonnet)")
     parser.add_argument("--with-slides", action="store_true", default=False,
-                        help="Copy slide images to attachements/ and embed Obsidian image links in output.")
+                        help="Copy slide images to attachments/ and embed Obsidian image links in output.")
     args = parser.parse_args()
 
     merged_path = Path(args.merged).resolve()
@@ -489,13 +489,13 @@ def main() -> None:
 
         if args.output:
             output_path = Path(args.output).resolve()
-            attachements_dir = output_path.parent / "attachements"
+            attachments_dir = output_path.parent / "attachments"
             prefix = output_path.stem + "-"
         else:
-            attachements_dir = Path.cwd() / "attachements"
+            attachments_dir = Path.cwd() / "attachments"
             prefix = ""
 
-        copy_slides_to_attachements(slide_names, frames_dir, attachements_dir, prefix)
+        copy_slides_to_attachments(slide_names, frames_dir, attachments_dir, prefix)
         output = insert_slide_images(output, len(slide_names), prefix)
 
         heading_count = sum(1 for line in output.split("\n") if line.startswith("## "))
